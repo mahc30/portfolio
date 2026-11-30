@@ -1,20 +1,60 @@
 //Styles
+// Vaporwave tetromino palette (each keeps hex/light/dark for the piece bevel).
+// Index 7 is reserved for the Win98 silver board/chrome.
 const COLORS =
-    [{ "name": "Pale Spring Bud", "hex": "#eeefc8", "light": "#D9DC8A", "dark": "#8a8b6a" }, // Beach
-    { "name": "Wisteria", "hex": "#BA9EDC", "light": "#c1a8e0", "dark": "#826f9a" }, //Light Purple
-    { "name": "Radical Red", "hex": "#FD3F60", "light": "#fd5270", "dark": "#b12c43" }, //Red
-    { "name": "Star Command Blue", "hex": "#117EBE", "light": "#298bc5", "dark": "#0c5885" }, //Blue
-    { "name": "Sky Blue Crayola", "hex": "#10b2da", "light": "#58c9e5", "dark": "#0b7d99" }, // Light Blue
-    { "name": "Orange", "hex": "#ff6205", "light": "#ff8137", "dark": "#b34504" }, //Orange
-    { "name": "Green", "hex": "#60FD3F", "light": "#80fd65", "dark": "#3a9826" }, //Green
-    { "name": "Complementary Beach", "hex": "#B1E8CF", "light": "#c1edd9", "dark": "#7ca291" }, //Complementary Beach
+    [{ "name": "Neon Cyan", "hex": "#00f0ff", "light": "#7af9ff", "dark": "#0091a0" }, // I
+    { "name": "Hot Magenta", "hex": "#ff2cc4", "light": "#ff74d6", "dark": "#a3147a" }, // J
+    { "name": "Neon Lime", "hex": "#8bff3f", "light": "#b6ff7f", "dark": "#4d9e1f" }, // Z
+    { "name": "Electric Violet", "hex": "#b14bff", "light": "#cd8bff", "dark": "#6a1fb0" }, // T
+    { "name": "Sunset Amber", "hex": "#ffb13f", "light": "#ffcf7a", "dark": "#b0721a" }, // O
+    { "name": "Hot Coral", "hex": "#ff5c8a", "light": "#ff93b3", "dark": "#b02a52" }, // S
+    { "name": "Vapor Blue", "hex": "#4d7bff", "light": "#8aa6ff", "dark": "#2445b0" }, // L
+    { "name": "Win98 Silver", "hex": "#c0c0c0", "light": "#ffffff", "dark": "#808080" }, // Board / chrome
     ];
 
 
-const BACKGROUND_COLOR = COLORS[7].light;
+// Canvas backdrop is vaporwave dusk; the board chrome itself is Win98 silver.
+const BACKGROUND_COLOR = "#1a1030";
 const BOARD_BACKGROUND_COLOR = COLORS[7].hex
 const BORDER_COLOR = COLORS[7].dark;
 const BOARD_GRID_COLOR = COLORS[7].dark;
+
+// Win98 bevel colors (classic 3D "raised" / "sunken" chrome).
+const BEVEL_LIGHT = "#ffffff"; // top/left highlight
+const BEVEL_SHADOW = "#808080"; // bottom/right shadow
+const BEVEL_DARK = "#404040"; // outer sunken edge
+const PANEL_FILL = COLORS[7].hex; // silver panel interior
+
+// Draws a Win98-style 3D bevel rectangle.
+// raised=true => button/panel popped out; raised=false => sunken field.
+function draw_bevel(s, x, y, w, h, raised, thickness = 2) {
+    if (raised) {
+        // top + left highlight
+        s.fill(BEVEL_LIGHT);
+        s.noStroke();
+        s.rect(x, y, w, thickness);
+        s.rect(x, y, thickness, h);
+        // bottom + right shadow
+        s.fill(BEVEL_SHADOW);
+        s.rect(x, y + h - thickness, w, thickness);
+        s.rect(x + w - thickness, y, thickness, h);
+    } else {
+        // top + left shadow
+        s.fill(BEVEL_SHADOW);
+        s.noStroke();
+        s.rect(x, y, w, thickness);
+        s.rect(x, y, thickness, h);
+        // bottom + right highlight
+        s.fill(BEVEL_LIGHT);
+        s.rect(x, y + h - thickness, w, thickness);
+        s.rect(x + w - thickness, y, thickness, h);
+        // thin dark outline
+        s.noFill();
+        s.stroke(BEVEL_DARK);
+        s.strokeWeight(1);
+        s.rect(x, y, w, h);
+    }
+}
 
 //Tetris rules
 const DEATH_ZONE_SIZE = 2;
@@ -45,7 +85,7 @@ LEGEND
 */
 
 const I = {
-    color: 4,
+    color: 0,
     shape_options:
         [
             [8, 9, 10, 11],
@@ -62,7 +102,7 @@ const J = {
         [6, 5, 9, 13],
         [4, 8, 9, 10],
     ],
-    color: 5
+    color: 1
 }
 
 const L = {
@@ -72,7 +112,7 @@ const L = {
         [5, 9, 13, 14],
         [8, 9, 10, 6],
     ],
-    color: 3
+    color: 6
 }
 
 const O = {
@@ -82,7 +122,7 @@ const O = {
         [5, 9, 4, 8],
         [5, 9, 4, 8],
     ],
-    color: 0
+    color: 4
 }
 
 const S = {
@@ -92,7 +132,7 @@ const S = {
         [0, 4, 5, 9],
         [8, 9, 5, 6],
     ],
-    color: 2
+    color: 5
 }
 
 const Z = {
@@ -102,7 +142,7 @@ const Z = {
         [8, 4, 5, 1],
         [4, 5, 9, 10],
     ],
-    color: 6
+    color: 2
 }
 
 const T = {
@@ -112,7 +152,7 @@ const T = {
         [5, 9, 10, 13],
         [8, 9, 10, 5],
     ],
-    color: 1
+    color: 3
 }
 
 const figures = [I, O, S, Z, L, J, T]
@@ -230,13 +270,15 @@ export const sketch = (s) => {
         Tetromino.update_current_tetromino();
     }
 
-    Tetris_Board.prototype.draw = function () {
+        Tetris_Board.prototype.draw = function () {
+        // Win98 silver playfield with a raised bevel frame
         s.stroke(BORDER_COLOR)
         s.fill(BOARD_BACKGROUND_COLOR)
         s.strokeWeight(4);
 
         //Borders
         s.rect(this.x, this.y, this.w, this.h)
+        draw_bevel(s, this.x, this.y, this.w, this.h, true, 3);
 
         //Grid
         s.stroke(BOARD_GRID_COLOR)
@@ -696,11 +738,13 @@ export const sketch = (s) => {
         this.w = w;
     }
 
-    Status_Bar.prototype.draw = function () {
+        Status_Bar.prototype.draw = function () {
+        // Sunken Win98 field for the whole status column
         s.noFill()
         s.stroke(BORDER_COLOR);
         s.strokeWeight(4);
         s.rect(this.x, this.y, this.w - 4, this.h) //Border width has -4 offset because canvas is drawn short
+        draw_bevel(s, this.x, this.y, this.w - 4, this.h, false, 2);
         s.strokeWeight(2);
 
         this.display_queue()
@@ -714,7 +758,8 @@ export const sketch = (s) => {
         let tetromino_cell_w = container_w / 4 - 4;
         let container_h = tetromino_cell_w * 22;
 
-        s.rect(container_x, container_y, container_w, container_h)
+                s.rect(container_x, container_y, container_w, container_h)
+        draw_bevel(s, container_x, container_y, container_w, container_h, false, 2)
 
         //Custom Draw for tetrominos so they fit in status bar without messing with game logic
         //Only drawing first 4 tetros
@@ -753,9 +798,10 @@ export const sketch = (s) => {
         let tetromino_cell_w = container_w / 4 - 4;
         let container_h = tetromino_cell_w * 6;
 
-        s.noFill()
+                s.noFill()
         s.stroke(BORDER_COLOR);
         s.rect(container_x, container_y, container_w, container_h)
+        draw_bevel(s, container_x, container_y, container_w, container_h, false, 2)
 
         if (!tetromino_hold) return;
 
@@ -779,7 +825,7 @@ export const sketch = (s) => {
             }
         }
 
-        s.fill(BACKGROUND_COLOR)
+                s.fill(PANEL_FILL)
 
     }
 

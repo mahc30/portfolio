@@ -1,7 +1,7 @@
 import React from 'react'
 import p5 from 'p5';
 import './css/styles.css';
-import { sketch } from './tetris';
+import { sketch } from './tetrisSketch';
 
 export class Tetris extends React.Component {
     constructor(props) {
